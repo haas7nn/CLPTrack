@@ -26,6 +26,11 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-key-change-me-on-the-host")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DEBUG", "1") == "1"
 
+# the key written above is public, so the live site refuses to start with it
+if not DEBUG and "SECRET_KEY" not in os.environ:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured("Set SECRET_KEY on the host, the development key must not be used with DEBUG=0.")
+
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
 
 

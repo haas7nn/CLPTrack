@@ -65,8 +65,8 @@ which posts to `/tasks/daily/` with the secret token every morning. Two reposito
 
 ## Walkthroughs
 
-The `docs/` folder has ten plain English notes, one per part of the system, each ending with the
-questions an examiner might ask. Read them in order.
+The `docs/` folder has fifteen plain English notes, one per part of the system or round of changes,
+with the questions an examiner might ask. Read them in order.
 
 ## Workflows
 

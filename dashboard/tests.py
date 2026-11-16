@@ -162,7 +162,7 @@ class EarlyUploadTests(TestCase):
         later = Deliverable.objects.create(title="Future", order=2, due_at=now + timedelta(days=5))
         Submission.objects.create(student=stu, deliverable=due, filename="a.pdf", data=b"x", submitted_at=now - timedelta(days=3))
         Submission.objects.create(student=stu, deliverable=later, filename="b.pdf", data=b"x", submitted_at=now)
-        row = summary_for(stu, now, 1)
+        row = summary_for(stu, now)
         self.assertEqual(row["submitted"], 1)
         self.assertEqual(row["early"], 1)
         self.assertEqual(row["missing"], 0)

@@ -138,7 +138,7 @@ def student_home(request):
     })
 
 
-def summary_for(student, now, due_count=None, records=None):
+def summary_for(student, now, records=None):
     """One line about a student: their score, how much is in, how much is missing, last meeting.
 
     Pages that list many students pass records (a CohortRecords), so nothing here asks the database.
@@ -180,6 +180,8 @@ def supervisor_home(request):
         counts[s["risk"].status if s["risk"] else "none"] += 1
     return render(request, "dashboard/supervisor_home.html", {
         "students": students, "counts": counts,
+        # the most any student has due, a student added late has fewer
+        "due_so_far": max((s["due_count"] for s in students), default=0),
         "to_confirm": Meeting.objects.filter(student__supervisor=request.user, status=Meeting.Status.WAITING).count(),
         "activity": recent_activity(request.user, now),
         "emails": NotificationLog.objects.filter(recipient=request.user).order_by("-sent_at")[:8],
@@ -278,7 +280,7 @@ def deliverable_stats(students, now, records=None):
         submitted = len(first)
         due = d.due_at < now
         rows.append({
-            "deliverable": d, "due": due, "submitted": submitted,
+            "deliverable": d, "due": due, "submitted": submitted, "expected": total,
             "late": sum(1 for sub in first.values() if sub.days_late() > 0),
             "missing": total - submitted if due else 0,
             "percent": round(100 * submitted / total) if total else 0,
@@ -395,7 +397,6 @@ def export_csv(request):
     else:
         raise PermissionDenied
     now = timezone.now()
-    due_count = Deliverable.objects.filter(due_at__lt=now).count()
     students = list(students.select_related("supervisor").order_by("last_name", "first_name"))
     records = CohortRecords(students)
 
@@ -416,7 +417,7 @@ def export_csv(request):
             row["submitted"],
             row["early"],
             row["missing"],
-            due_count,
+            row["due_count"],   # the student's own count, the same number the pages show
             row["last_meeting"].held_on if row["last_meeting"] else "none",
         ])
     return response

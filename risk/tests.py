@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
@@ -233,3 +234,12 @@ class LateAddedStudentTests(TestCase):
         stats = {r["deliverable"].title: r for r in deliverable_stats([self.added, self.original], self.now)}
         self.assertEqual(stats["Reflection 1"]["missing"], 1)   # only the original student
         self.assertEqual(stats["Proposal"]["missing"], 2)
+        # "handed in, 0 of 1": the student added late is not in the count for the older deadline
+        self.assertEqual((stats["Reflection 1"]["expected"], stats["Proposal"]["expected"]), (1, 2))
+        # the spreadsheet and the supervisor page give each student their own number of deadlines due
+        self.client.login(username="sup", password="x")
+        lines = self.client.get(reverse("export_csv")).content.decode().splitlines()
+        due_so_far = {line.split(",")[1]: line.split(",")[9] for line in lines[1:]}
+        self.assertEqual(due_so_far, {"added": "1", "orig": "2"})
+        page = self.client.get(reverse("supervisor_home"))
+        self.assertEqual(page.context["due_so_far"], 2)   # the most any student has due
