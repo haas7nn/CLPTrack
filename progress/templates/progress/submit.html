@@ -10,7 +10,8 @@
       {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
       <div class="mb-3">
         <label class="form-label" for="id_file">File</label>
-        <input class="form-control" type="file" name="file" id="id_file" required>
+        <input class="form-control" type="file" name="file" id="id_file" required aria-describedby="file_help">
+        <div class="muted small mt-1" id="file_help">PDF, Word, PowerPoint, zip or image, up to {{ max_size_mb }} MB.</div>
         {% for e in form.file.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
       </div>
       <div class="mb-3">

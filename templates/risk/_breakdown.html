@@ -1,13 +1,14 @@
 {# the "why this score" table, used on the student's own page and on the supervisor's view of them #}
+{% load risk_extras %}
 <div class="card table-card mb-4">
   <div class="p-4 pb-2"><h2 class="section-title mb-0">Why this score</h2></div>
   <table class="table table-sm mb-0">
     <thead><tr><th class="ps-4">Indicator</th><th class="text-end">Value</th><th class="text-end">Weight</th><th class="text-end pe-4">Points</th></tr></thead>
     <tbody>
-    {% for name, part in risk.breakdown.items %}
-    <tr><td class="ps-4">{{ name|capfirst }}</td><td class="text-end">{{ part.value }}</td><td class="text-end">{{ part.weight }}</td><td class="text-end fw-semibold pe-4">{{ part.points }}</td></tr>
+    {% for name, part in risk.breakdown|by_points %}
+    <tr><td class="ps-4">{{ name|indicator_label }}</td><td class="text-end">{{ part.value }}</td><td class="text-end">{{ part.weight }}</td><td class="text-end fw-semibold pe-4">{{ part.points }}</td></tr>
     {% endfor %}
     </tbody>
   </table>
-  <div class="small muted p-4 pt-3">Scored on {{ risk.scored_on|date:"j F" }}. Below {{ amber_from }} green, {{ amber_from }} to {{ amber_to }} amber, {{ red_from }} and above red.</div>
+  <div class="small muted p-4 pt-3">The indicator adding the most points is listed first. Scored on {{ risk.scored_on|date:"j F" }}. Below {{ amber_from }} green, {{ amber_from }} to {{ amber_to }} amber, {{ red_from }} and above red.</div>
 </div>

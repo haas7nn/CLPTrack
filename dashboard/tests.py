@@ -313,3 +313,61 @@ class CohortPageQueryTests(TestCase):
         self.make_cohort(10, 10)
         self.assertEqual(self.counts(), ten)
         self.assertLess(ten[0], 20)   # it was 91 for ten students before the records were loaded together
+
+
+class DryRunFixesTests(TestCase):
+    """The six changes made after walking through the usability session tasks on a copy of the site."""
+
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from progress.models import Action, Deliverable, Meeting
+        from risk.models import RiskScore
+        today = timezone.localdate()
+        self.sup = User.objects.create_user("supa", role="supervisor", password="x")
+        self.stu = User.objects.create_user("stu", role="student", password="x", supervisor=self.sup,
+                                            first_name="Mona", last_name="Khalil")
+        self.deliverable = Deliverable.objects.create(title="Reflection 5", order=1, due_at=timezone.now() + timedelta(days=3))
+        meeting = Meeting.objects.create(student=self.stu, held_on=today - timedelta(days=1), discussed="Plan")
+        Action.objects.create(meeting=meeting, description="Book the sessions")
+        # actions adds the most points but is listed last in the stored order
+        RiskScore.objects.create(student=self.stu, scored_on=today, score=9, status="green", breakdown={
+            "overdue": {"value": 0, "weight": 35, "points": 0.0},
+            "supervision": {"value": 0, "weight": 25, "points": 0.0},
+            "proximity": {"value": 0.4, "weight": 10, "points": 4.0},
+            "actions": {"value": 0.5, "weight": 10, "points": 5.0}})
+
+    def test_score_table_uses_plain_names_with_the_biggest_reason_first(self):
+        self.client.login(username="stu", password="x")
+        page = self.client.get(reverse("student_home")).content.decode()
+        table = page[page.index("Why this score"):]
+        self.assertNotIn(">Supervision<", table)
+        self.assertNotIn(">Proximity<", table)
+        self.assertLess(table.index("Open actions"), table.index("Deadline close"))
+        self.assertLess(table.index("Deadline close"), table.index("Work overdue"))
+
+    def test_one_open_action_is_it_and_the_button_says_mark_done(self):
+        self.client.login(username="stu", password="x")
+        self.assertContains(self.client.get(reverse("student_home")), "1 agreed action is still open, tick it off when done")
+        self.assertContains(self.client.get(reverse("meetings")), ">Mark done</button>")
+
+    def test_upload_page_names_the_allowed_files(self):
+        self.client.login(username="stu", password="x")
+        page = self.client.get(reverse("submit", args=[self.deliverable.id]))
+        self.assertContains(page, "PDF, Word, PowerPoint, zip or image, up to 20 MB.")
+
+    def test_first_password_box_says_which_password(self):
+        self.stu.must_change_password = True
+        self.stu.save()
+        self.client.login(username="stu", password="x")
+        self.assertContains(self.client.get(reverse("password_change")), "First password, the one you were given")
+        self.stu.must_change_password = False
+        self.stu.save()
+        self.assertContains(self.client.get(reverse("password_change")), "Current password")
+
+    def test_supervisor_sees_which_meetings_wait_for_confirmation(self):
+        self.client.login(username="supa", password="x")
+        page = self.client.get(reverse("supervisor_home"))
+        self.assertContains(page, "Meetings waiting for your confirmation")
+        self.assertContains(page, f'href="/students/{self.stu.id}/#meetings"')
+        self.assertContains(page, '<a href="#to-confirm">Meetings to confirm</a>')

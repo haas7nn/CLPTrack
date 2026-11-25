@@ -182,7 +182,9 @@ def supervisor_home(request):
         "students": students, "counts": counts,
         # the most any student has due, a student added late has fewer
         "due_so_far": max((s["due_count"] for s in students), default=0),
-        "to_confirm": Meeting.objects.filter(student__supervisor=request.user, status=Meeting.Status.WAITING).count(),
+        # the meetings still waiting for this supervisor, oldest first, so the page says which students they belong to
+        "to_confirm": list(Meeting.objects.filter(student__supervisor=request.user, status=Meeting.Status.WAITING)
+                           .select_related("student").order_by("held_on")),
         "activity": recent_activity(request.user, now),
         "emails": NotificationLog.objects.filter(recipient=request.user).order_by("-sent_at")[:8],
     })
@@ -217,7 +219,8 @@ def next_steps(student, rows, now):
         steps.append((1, f"Record your latest meeting, the last one recorded was {gap} days ago", None))
     open_actions = Action.objects.filter(meeting__student=student, done=False).exclude(meeting__status=Meeting.Status.REJECTED).count()
     if open_actions:
-        steps.append((2, f"{open_actions} agreed action{'s are' if open_actions != 1 else ' is'} still open, tick them off when done", None))
+        many = open_actions != 1
+        steps.append((2, f"{open_actions} agreed action{'s are' if many else ' is'} still open, tick {'them' if many else 'it'} off when done", None))
     for r in rows:
         if r["status"] == "soon":
             left = (r["deliverable"].due_at - now).days

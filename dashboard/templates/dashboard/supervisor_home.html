@@ -30,7 +30,7 @@
     </div>
     <div class="stat">
       <div class="tile tile-grey"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16v10H9l-5 4z"/></svg></div>
-      <div><div class="num">{{ to_confirm }}</div><div class="label">Meetings to confirm</div></div>
+      <div><div class="num">{{ to_confirm|length }}</div><div class="label">{% if to_confirm %}<a href="#to-confirm">Meetings to confirm</a>{% else %}Meetings to confirm{% endif %}</div></div>
     </div>
   </div>
 </div>
@@ -59,13 +59,25 @@
   </table>
 </div>
 
+{% if to_confirm %}
+<div class="card mb-4" id="to-confirm"><div class="card-body p-4">
+  <h2 class="section-title">Meetings waiting for your confirmation</h2>
+  {% for m in to_confirm %}
+  <div class="d-flex justify-content-between gap-3 py-2 border-bottom-light">
+    <div><a class="fw-semibold" href="{% url 'student_detail' m.student.id %}#meetings">{{ m.student.get_full_name|default:m.student.username }}</a> <span class="muted">meeting held on {{ m.held_on|date:"l j F" }}</span></div>
+    <a class="small text-nowrap" href="{% url 'student_detail' m.student.id %}#meetings">Open to confirm</a>
+  </div>
+  {% endfor %}
+</div></div>
+{% endif %}
+
 <div class="row g-4 mb-4">
   <div class="col-lg-6">
     <div class="card h-100"><div class="card-body p-4">
       <h2 class="section-title">This week</h2>
       {% for a in activity %}
       <div class="d-flex justify-content-between gap-3 py-2 border-bottom-light">
-        <div><span class="fw-semibold">{{ a.student.get_full_name|default:a.student.username }}</span> <span class="muted">{{ a.text }}</span></div>
+        <div><a class="fw-semibold" href="{% url 'student_detail' a.student.id %}">{{ a.student.get_full_name|default:a.student.username }}</a> <span class="muted">{{ a.text }}</span></div>
         <div class="muted small text-nowrap">{{ a.when|date:"D j M" }}</div>
       </div>
       {% empty %}<div class="muted">Nothing recorded in the last seven days.</div>{% endfor %}

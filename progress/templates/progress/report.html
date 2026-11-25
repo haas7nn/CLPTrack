@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load risk_extras %}
 {% block title %}Progress report, {{ student.get_full_name|default:student.username }}{% endblock %}
 {% block content %}
 <div class="no-print d-flex justify-content-between align-items-center mb-3">
@@ -23,7 +23,7 @@
   <h2 class="section-title mt-4">Why this score</h2>
   <table class="table table-sm report-table">
     <thead><tr><th>Indicator</th><th class="text-end">Value</th><th class="text-end">Weight</th><th class="text-end">Points</th></tr></thead>
-    <tbody>{% for name, part in risk.breakdown.items %}<tr><td>{{ name|capfirst }}</td><td class="text-end">{{ part.value }}</td><td class="text-end">{{ part.weight }}</td><td class="text-end fw-semibold">{{ part.points }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for name, part in risk.breakdown|by_points %}<tr><td>{{ name|indicator_label }}</td><td class="text-end">{{ part.value }}</td><td class="text-end">{{ part.weight }}</td><td class="text-end fw-semibold">{{ part.points }}</td></tr>{% endfor %}</tbody>
   </table>
   <div class="muted small">Scored on {{ risk.scored_on|date:"j F" }}. Below {{ amber_from }} green, {{ amber_from }} to {{ amber_to }} amber, {{ red_from }} and above red.</div>
   {% endif %}

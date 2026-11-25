@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import User
 from dashboard.views import progress_for, role_required, timeline_for
 from risk import scoring
-from .forms import FeedbackForm, MeetingForm, SubmissionForm
+from .forms import MAX_SIZE_MB, FeedbackForm, MeetingForm, SubmissionForm
 from .models import Action, Deliverable, Feedback, Meeting, Submission
 
 
@@ -41,7 +41,8 @@ def submit(request, deliverable_id):
             messages.success(request, f"Your file for {deliverable.title} was uploaded.")
         scoring.save_today(request.user)   # the colour follows the upload straight away
         return redirect("student_home")
-    return render(request, "progress/submit.html", {"form": form, "deliverable": deliverable, "existing": existing})
+    return render(request, "progress/submit.html", {"form": form, "deliverable": deliverable, "existing": existing,
+                                                    "max_size_mb": MAX_SIZE_MB})
 
 
 @role_required("student")

@@ -15,6 +15,7 @@ from django.utils import timezone
 from accounts.models import User
 from progress.models import Deliverable, Submission
 from risk.models import RiskScore
+from risk.scoring import INDICATOR_LABELS
 from .models import NotificationLog
 
 logger = logging.getLogger(__name__)
@@ -80,7 +81,7 @@ def send_status_alerts(today=None):
         subject = f"CLPTrack alert: {name} is now {score.get_status_display()}"
         body = (f"Hi {supervisor.first_name or supervisor.username},\n\n"
                 f"{name} changed from {was} to {score.get_status_display()} today, with a score of {score.score}.\n"
-                f"Indicators: " + ", ".join(f"{k} {v['points']}" for k, v in score.breakdown.items()) +
+                f"Points by indicator: " + ", ".join(f"{INDICATOR_LABELS.get(k, k)} {v['points']}" for k, v in score.breakdown.items()) +
                 "\n\nCLPTrack")
         sent += _send(NotificationLog.Kind.ALERT, supervisor, subject, body,
                       reference=f"alert:{score.student_id}:{today}:{score.status}")

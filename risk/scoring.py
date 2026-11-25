@@ -25,6 +25,14 @@ DEFAULT_WEIGHTS = {
     "proximity": 10,    # a deadline within 7 days with nothing uploaded
     "actions": 10,      # share of agreed actions still open
 }
+# the names people see, the same on the student page, the supervisor page, the settings page and in emails
+INDICATOR_LABELS = {
+    "overdue": "Work overdue",
+    "lateness": "Work handed in late",
+    "supervision": "No recent meeting",
+    "proximity": "Deadline close",
+    "actions": "Open actions",
+}
 LATENESS_CAP_DAYS = 7
 MEETING_RULE_DAYS = 7
 SUPERVISION_CAP_DAYS = 14

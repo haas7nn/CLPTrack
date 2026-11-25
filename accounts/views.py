@@ -18,6 +18,13 @@ class ChangePassword(auth_views.PasswordChangeView):
     template_name = "registration/password_change_form.html"
     success_url = reverse_lazy("home")
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        # "Old password" confuses someone who has only ever had the first password they were given
+        form.fields["old_password"].label = ("First password, the one you were given"
+                                             if self.request.user.must_change_password else "Current password")
+        return form
+
     def form_valid(self, form):
         # choosing the same password again would leave a first password in place
         if form.cleaned_data["new_password1"] == form.cleaned_data["old_password"]:
