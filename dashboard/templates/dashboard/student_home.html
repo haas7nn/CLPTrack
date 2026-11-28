@@ -27,7 +27,7 @@
     </div>
     <div class="stat">
       <div class="tile tile-orange"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
-      <div><div class="num">{% if next_row %}{{ next_row.days_left }}{% else %}0{% endif %}</div><div class="label">Days to next deadline</div></div>
+      <div><div class="num">{% if next_row %}{% if next_row.days_left == 0 %}Today{% else %}{{ next_row.days_left }}{% endif %}{% else %}0{% endif %}</div><div class="label">Days to next deadline</div></div>
     </div>
   </div>
 </div>

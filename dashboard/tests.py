@@ -122,7 +122,6 @@ class ExportTests(TestCase):
     def setUp(self):
         self.supervisor = User.objects.create_user("sup", role="supervisor", password="x")
         self.other = User.objects.create_user("sup2", role="supervisor", password="x")
-        self.coordinator = User.objects.create_user("coord", role="coordinator", password="x")
         User.objects.create_user("stu", role="student", password="x", supervisor=self.supervisor,
                                  first_name="Zahra", last_name="Mahmood", student_id="202300001")
         User.objects.create_user("stu2", role="student", password="x", supervisor=self.other,
@@ -371,3 +370,46 @@ class DryRunFixesTests(TestCase):
         self.assertContains(page, "Meetings waiting for your confirmation")
         self.assertContains(page, f'href="/students/{self.stu.id}/#meetings"')
         self.assertContains(page, '<a href="#to-confirm">Meetings to confirm</a>')
+
+
+class SecondDryRunFixesTests(TestCase):
+    """The changes made after the second walk through the session tasks, on 28 November."""
+
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from progress.models import Action, Deliverable, Meeting
+        from risk.models import RiskScore
+        today = timezone.localdate()
+        self.sup = User.objects.create_user("supb", role="supervisor", password="x")
+        self.low = User.objects.create_user("aaa", role="student", password="x", supervisor=self.sup, first_name="Adam", last_name="Able")
+        self.high = User.objects.create_user("zzz", role="student", password="x", supervisor=self.sup, first_name="Zara", last_name="Zane")
+        RiskScore.objects.create(student=self.low, scored_on=today, score=5, status="green", breakdown={})
+        RiskScore.objects.create(student=self.high, scored_on=today, score=9, status="green", breakdown={})
+        self.deliverable = Deliverable.objects.create(title="Due tonight", order=1, due_at=timezone.now() + timedelta(hours=3))
+        meeting = Meeting.objects.create(student=self.low, held_on=today - timedelta(days=1), discussed="Plan")
+        self.action = Action.objects.create(meeting=meeting, description="Book the sessions")
+
+    def test_supervisor_list_puts_the_highest_score_first(self):
+        self.client.login(username="supb", password="x")
+        page = self.client.get(reverse("supervisor_home")).content.decode()
+        table = page[page.index("<tbody"):]
+        self.assertLess(table.index("Zara"), table.index("Adam"))
+
+    def test_deadline_on_the_same_day_says_today(self):
+        self.client.login(username="aaa", password="x")
+        page = self.client.get(reverse("student_home")).content.decode()
+        self.assertIn(">Today</div><div class=\"label\">Days to next deadline", page)
+
+    def test_mark_done_says_so(self):
+        self.client.login(username="aaa", password="x")
+        response = self.client.post(reverse("action_done", args=[self.action.id]), follow=True)
+        self.assertContains(response, "Marked done: Book the sessions")
+
+    def test_preview_now_column_matches_the_stored_score(self):
+        from risk.models import RiskScore
+        from risk.views import what_if
+        data = {"overdue": 25, "lateness": 20, "supervision": 35, "proximity": 10, "actions": 10, "amber_from": 30, "red_from": 60}
+        rows = what_if(data)["rows"]
+        for row in rows:
+            self.assertEqual(row["now"]["score"], RiskScore.objects.filter(student=row["user"]).first().score)

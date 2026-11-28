@@ -91,12 +91,15 @@ def score_settings(request):
 
 
 def what_if(data):
-    """Every student's score today and with the typed values, side by side. Nothing is saved."""
+    """Every student's score today and with the typed values, side by side. The typed values are not saved.
+
+    Today's score is worked out again and stored, so the "now" column matches the cohort and supervisor pages.
+    """
     new_weights = {name: data[name] for name in ScoreSettings.INDICATORS}
     cutoffs = (data["amber_from"], data["red_from"])
     rows = []
     for student in User.objects.filter(role=User.Role.STUDENT).order_by("last_name", "first_name"):
-        now_result = scoring.compute(student)
+        now_result = scoring.save_today(student)
         new_result = scoring.compute(student, use_weights=new_weights, cutoffs=cutoffs)
         rows.append({"user": student, "now": now_result, "new": new_result,
                      "changed": now_result["status"] != new_result["status"]})

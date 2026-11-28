@@ -174,6 +174,8 @@ def supervisor_home(request):
     mine = list(request.user.students.order_by("last_name", "first_name"))
     records = CohortRecords(mine)
     students = [summary_for(s, now, records=records) for s in mine]
+    # highest score first, so the student who needs attention most is at the top
+    students.sort(key=lambda s: s["risk"].score if s["risk"] else -1, reverse=True)
     # how many students are green, amber and red right now, for the summary and the chart
     counts = {"green": 0, "amber": 0, "red": 0, "none": 0}
     for s in students:

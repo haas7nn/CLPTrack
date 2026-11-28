@@ -82,6 +82,7 @@ def action_done(request, action_id):
     action.done_at = timezone.now()
     action.save()
     scoring.save_today(request.user)
+    messages.success(request, f"Marked done: {action.description}")
     return redirect("meetings")
 
 
