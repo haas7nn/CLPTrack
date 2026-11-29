@@ -20,7 +20,7 @@ Question it answers: how does the coordinator know a student is getting help?
 ## Feedback marked as addressed
 
 Files: `progress/models.py` (field `addressed_at` on Feedback, migration 0006), `progress/views.py`
-(`feedback_addressed`), `progress/urls.py`, and the two templates that show feedback.
+(`mark_addressed`), `progress/urls.py`, and the two templates that show feedback.
 
 The student sees a "Mark as addressed" button under each comment on their timeline. The view only
 accepts POST, and finds the comment with `student=request.user`, so another student gets 404 and a

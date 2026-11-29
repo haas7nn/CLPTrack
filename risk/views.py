@@ -99,10 +99,10 @@ def what_if(data):
     cutoffs = (data["amber_from"], data["red_from"])
     rows = []
     for student in User.objects.filter(role=User.Role.STUDENT).order_by("last_name", "first_name"):
-        now_result = scoring.save_today(student)
-        new_result = scoring.compute(student, use_weights=new_weights, cutoffs=cutoffs)
-        rows.append({"user": student, "now": now_result, "new": new_result,
-                     "changed": now_result["status"] != new_result["status"]})
+        now_score = scoring.save_today(student)
+        new_score = scoring.compute(student, use_weights=new_weights, cutoffs=cutoffs)
+        rows.append({"user": student, "now": now_score, "new": new_score,
+                     "changed": now_score["status"] != new_score["status"]})
     return {
         "rows": rows,
         "changed": sum(1 for row in rows if row["changed"]),

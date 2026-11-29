@@ -11,7 +11,7 @@ from django.urls import reverse_lazy
 
 from dashboard.views import role_required
 from . import importer
-from .forms import ImportForm
+from .forms import PeopleFileForm
 
 
 class ChangePassword(auth_views.PasswordChangeView):
@@ -44,23 +44,23 @@ class ResetConfirm(auth_views.PasswordResetConfirmView):
 
 
 @role_required("coordinator")
-def import_people(request):
+def add_people(request):
     """The coordinator uploads a csv of students and supervisors and their accounts are created together."""
-    form = ImportForm(request.POST or None, request.FILES or None)
-    result = problems = None
+    form = PeopleFileForm(request.POST or None, request.FILES or None)
+    added = problems = None
     if request.method == "POST" and form.is_valid():
         rows, problems = importer.read_rows(form.cleaned_data["file"])
         if not problems:
             new, skipped, problems = importer.check_rows(rows)
             if not problems:
-                result = {"created": importer.create_accounts(new), "skipped": skipped}
-                form = ImportForm()
-    return render(request, "accounts/import_people.html", {
-        "form": form, "result": result, "problems": problems, "example": importer.EXAMPLE})
+                added = {"created": importer.create_accounts(new), "skipped": skipped}
+                form = PeopleFileForm()
+    return render(request, "accounts/add_people.html", {
+        "form": form, "added": added, "problems": problems, "example": importer.EXAMPLE})
 
 
 @role_required("coordinator")
-def import_example(request):
+def example_csv(request):
     """An example file to fill in."""
     response = HttpResponse(importer.EXAMPLE, content_type="text/csv")
     response["Content-Disposition"] = 'attachment; filename="clptrack_people_example.csv"'

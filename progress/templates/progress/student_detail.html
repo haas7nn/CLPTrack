@@ -42,7 +42,7 @@
       <div class="muted">{{ m.discussed|linebreaksbr }}</div>
       {% for a in m.actions.all %}<div class="small mt-1 {% if a.done %}muted text-decoration-line-through{% endif %}">&bull; {{ a.description }}</div>{% endfor %}
       {% if form %}
-      <form method="post" action="{% url 'meeting_review' m.id %}" class="d-flex gap-2 mt-3">{% csrf_token %}
+      <form method="post" action="{% url 'review_meeting' m.id %}" class="d-flex gap-2 mt-3">{% csrf_token %}
         {% if m.status != 'confirmed' %}<button class="btn btn-navy btn-sm" name="decision" value="confirmed">Confirm it happened</button>{% endif %}
         {% if m.status != 'rejected' %}<button class="btn btn-outline-navy btn-sm" name="decision" value="rejected">This did not happen</button>{% endif %}
       </form>

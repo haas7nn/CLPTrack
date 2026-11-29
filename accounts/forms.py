@@ -2,7 +2,7 @@
 from django import forms
 
 
-class ImportForm(forms.Form):
+class PeopleFileForm(forms.Form):
     file = forms.FileField(label="CSV file")
 
     def clean_file(self):

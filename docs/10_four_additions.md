@@ -58,7 +58,7 @@ status, and the feedback. The browser prints it or saves it as PDF, and the prin
 header and the buttons.
 
 Where: `student_report` in `progress/views.py`. The chart is a plain SVG line whose points are worked
-out in the view, so it prints the same everywhere and needs no JavaScript. `student_for` is the one
+out in the view, so it prints the same everywhere and needs no JavaScript. `allowed_student` is the one
 function that decides who may see a student, used by both the student page and the report.
 
 ## Tests

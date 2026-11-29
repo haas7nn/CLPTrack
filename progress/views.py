@@ -64,7 +64,7 @@ def meetings(request):
 
 @role_required("student")
 @require_POST
-def feedback_addressed(request, feedback_id):
+def mark_addressed(request, feedback_id):
     """A student marks a comment from their supervisor as addressed, so the supervisor can see it was acted on."""
     feedback = get_object_or_404(Feedback, pk=feedback_id, student=request.user)
     if feedback.addressed_at is None:
@@ -75,7 +75,7 @@ def feedback_addressed(request, feedback_id):
 
 @role_required("student")
 @require_POST
-def action_done(request, action_id):
+def mark_done(request, action_id):
     """A student ticks one of their own agreed actions as done."""
     action = get_object_or_404(Action, pk=action_id, meeting__student=request.user)
     action.done = True
@@ -86,7 +86,7 @@ def action_done(request, action_id):
     return redirect("meetings")
 
 
-def student_for(viewer, student_id, allow_self=False):
+def allowed_student(viewer, student_id, allow_self=False):
     """Finds a student the viewer is allowed to see, or stops with 403 or 404.
 
     The coordinator may see anyone, a supervisor only their own students. With allow_self a student
@@ -104,7 +104,7 @@ def student_for(viewer, student_id, allow_self=False):
 @login_required
 def student_report(request, student_id):
     """One page about one student, laid out to print or save as PDF and take to a meeting."""
-    student = student_for(request.user, student_id, allow_self=True)
+    student = allowed_student(request.user, student_id, allow_self=True)
     history = list(student.risk_scores.order_by("scored_on").values_list("scored_on", "score"))
     # the chart is drawn as a plain line, so it prints the same on every printer
     width, height = 640, 120
@@ -131,7 +131,7 @@ def student_detail(request, student_id):
     student, read only. Another supervisor gets a 404, so they cannot tell the page exists, and a
     student gets a 403.
     """
-    student = student_for(request.user, student_id)
+    student = allowed_student(request.user, student_id)
     can_write = request.user == student.supervisor
     form = FeedbackForm(request.POST or None) if can_write else None
     if request.method == "POST":
@@ -163,7 +163,7 @@ def student_detail(request, student_id):
 
 @role_required("supervisor")
 @require_POST
-def meeting_review(request, meeting_id):
+def review_meeting(request, meeting_id):
     """A supervisor says whether a meeting their student recorded really happened.
 
     Only the student's own supervisor can do it. A meeting marked as not held stops counting

@@ -138,6 +138,7 @@ class ExportTests(TestCase):
         self.assertIn("not scored", text)
 
     def test_coordinator_downloads_everyone(self):
+        User.objects.create_user("coord", role="coordinator", password="x")
         self.client.login(username="coord", password="x")
         text = self.client.get(reverse("export_csv")).content.decode()
         self.assertIn("Zahra Mahmood", text)
@@ -403,7 +404,7 @@ class SecondDryRunFixesTests(TestCase):
 
     def test_mark_done_says_so(self):
         self.client.login(username="aaa", password="x")
-        response = self.client.post(reverse("action_done", args=[self.action.id]), follow=True)
+        response = self.client.post(reverse("mark_done", args=[self.action.id]), follow=True)
         self.assertContains(response, "Marked done: Book the sessions")
 
     def test_preview_now_column_matches_the_stored_score(self):

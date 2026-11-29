@@ -17,7 +17,7 @@ Every meeting now has a status with three values, kept in `Meeting.status`:
 - rejected, the supervisor pressed "This did not happen"
 
 The buttons are on the supervisor's page for that student, under each meeting. Only the student's own
-supervisor can press them, the view is `meeting_review` in `progress/views.py`. Another supervisor gets a
+supervisor can press them, the view is `review_meeting` in `progress/views.py`. Another supervisor gets a
 404 and a student gets a 403.
 
 ## What it does to the score

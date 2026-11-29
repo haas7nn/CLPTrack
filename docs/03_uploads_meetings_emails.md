@@ -7,7 +7,7 @@ Written 6 October 2026. Read with walkthroughs 1 and 2.
 | Part | Files | What it does |
 |---|---|---|
 | Uploads | `progress/forms.py`, `progress/views.py` (`submit`), `progress/templates/progress/submit.html` | A student uploads one file for one deliverable. The form refuses files that are not documents or images, and anything over 20 MB. |
-| Meetings | `progress/views.py` (`meetings`, `action_done`), `meetings.html` | A student records a meeting and types the agreed actions one per line. Each line becomes an Action row with a "done" button. |
+| Meetings | `progress/views.py` (`meetings`, `mark_done`), `meetings.html` | A student records a meeting and types the agreed actions one per line. Each line becomes an Action row with a "done" button. |
 | Feedback | `progress/views.py` (`student_detail`), `student_detail.html` | A supervisor opens one of their students, sees everything, and leaves a comment. |
 | Daily scoring | `risk/management/commands/score_students.py` | Works out today's score for every student and saves one row per student per day. |
 | Emails | `notifications/emails.py`, `send_notifications.py`, `NotificationLog` | Reminders to students 3 days and 1 day before a deadline they have not uploaded for, and an alert to the supervisor when a student changes colour. |
@@ -27,7 +27,7 @@ Written 6 October 2026. Read with walkthroughs 1 and 2.
 
 ## How safety is checked
 
-* A student can only tick their own actions. `action_done` looks the action up with
+* A student can only tick their own actions. `mark_done` looks the action up with
   `meeting__student=request.user`, so another student's action simply does not exist for them (404).
 * A supervisor can only open their own students. `student_detail` looks the student up with
   `supervisor=request.user`, again a 404 otherwise.

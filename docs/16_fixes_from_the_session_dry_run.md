@@ -13,7 +13,7 @@ the live site was touched and the copy was deleted afterwards.
 2. **Two indicator names were jargon.** The "Why this score" table said Supervision and Proximity,
    while the settings page already said No recent meeting and Deadline close. There is now one set of
    names, `INDICATOR_LABELS` in `risk/scoring.py`, used by the table, the printable report, the alert
-   email and a small template filter `indicator_label` in `risk/templatetags/risk_extras.py`.
+   email and a small template filter `indicator_label` in `risk/templatetags/score_labels.py`.
 3. **The table was in a fixed order.** The question "which reason adds the most points" meant reading
    every row. The filter `by_points` now lists the biggest contributor first, and a line under the
    table says so.

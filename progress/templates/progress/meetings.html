@@ -30,7 +30,7 @@
       {% for a in m.actions.all %}
       <div class="d-flex align-items-center gap-2 small mb-1">
         {% if a.done %}<span class="row-tile tiny tile-green"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12.5l5 5L20 6.5"/></svg></span> <span class="text-decoration-line-through muted">{{ a.description }}</span>
-        {% else %}<form method="post" action="{% url 'action_done' a.id %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-navy btn-sm py-0">Mark done</button></form> {{ a.description }}{% endif %}
+        {% else %}<form method="post" action="{% url 'mark_done' a.id %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline-navy btn-sm py-0">Mark done</button></form> {{ a.description }}{% endif %}
       </div>
       {% endfor %}
     </div></div>

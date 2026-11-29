@@ -133,7 +133,7 @@ class ImportPeopleTests(TestCase):
 
     def setUp(self):
         from django.urls import reverse
-        self.url = reverse("import_people")
+        self.url = reverse("add_people")
         User.objects.create_user("coord", role="coordinator", password="x")
         self.client.login(username="coord", password="x")
 
@@ -145,7 +145,7 @@ class ImportPeopleTests(TestCase):
         response = self.upload("username,first_name,last_name,role,student_id,section,supervisor\n"
                                "202300101,Khalid,Jasim,student,202300101,8,dr.salem\n"     # the student comes first on purpose
                                "dr.salem,Huda,Salem,supervisor,,,\n")
-        created = response.context["result"]["created"]
+        created = response.context["added"]["created"]
         self.assertEqual([c["role"] for c in created], ["Supervisor", "Student"])
         student = User.objects.get(username="202300101")
         self.assertEqual(student.supervisor.username, "dr.salem")
@@ -153,7 +153,7 @@ class ImportPeopleTests(TestCase):
 
     def test_every_new_account_gets_its_own_first_password(self):
         response = self.upload("username,role\none,student\ntwo,student\n")
-        passwords = {c["username"]: c["password"] for c in response.context["result"]["created"]}
+        passwords = {c["username"]: c["password"] for c in response.context["added"]["created"]}
         self.assertNotEqual(passwords["one"], passwords["two"])
         self.assertTrue(User.objects.get(username="one").check_password(passwords["one"]))
         self.assertFalse(User.objects.get(username="two").check_password(passwords["one"]))   # one cannot sign in as two
@@ -167,7 +167,7 @@ class ImportPeopleTests(TestCase):
     def test_someone_who_already_has_an_account_is_left_alone(self):
         User.objects.create_user("dr.salem", role="supervisor", password="their-own-123", first_name="Huda")
         response = self.upload("username,role,first_name\nDR.SALEM,supervisor,Changed\nnew.one,supervisor,New\n")
-        self.assertEqual(response.context["result"]["skipped"], ["dr.salem"])   # found even with capitals
+        self.assertEqual(response.context["added"]["skipped"], ["dr.salem"])   # found even with capitals
         existing = User.objects.get(username="dr.salem")
         self.assertTrue(existing.first_name == "Huda" and existing.check_password("their-own-123"))
         self.assertTrue(User.objects.filter(username="new.one").exists())
@@ -195,7 +195,7 @@ class ImportPeopleTests(TestCase):
         User.objects.create_user("sup", role="supervisor", password="x")
         self.client.login(username="sup", password="x")
         self.assertEqual(self.client.get(self.url).status_code, 403)
-        self.assertEqual(self.client.get(reverse("import_example")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("example_csv")).status_code, 403)
 
 
 class SuperuserRoleTests(TestCase):

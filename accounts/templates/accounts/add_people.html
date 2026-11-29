@@ -18,18 +18,18 @@
   </div>
 
   <div class="col-lg-7">
-    {% if result %}
+    {% if added %}
     <div class="card table-card mb-4">
       <div class="p-4 pb-2">
-        <h2 class="section-title">Done, {{ result.created|length }} account{{ result.created|length|pluralize }} created</h2>
+        <h2 class="section-title">Done, {{ added.created|length }} account{{ added.created|length|pluralize }} created</h2>
         <p class="mb-1"><b>Copy or print this list now.</b> These first passwords are shown once and are not kept anywhere you can read them again. Give each person theirs directly.</p>
-        {% if result.skipped %}<p class="muted mb-1">Already had an account, left as they were: {{ result.skipped|join:", " }}.</p>{% endif %}
+        {% if added.skipped %}<p class="muted mb-1">Already had an account, left as they were: {{ added.skipped|join:", " }}.</p>{% endif %}
         <button class="btn btn-outline-navy btn-sm no-print" onclick="window.print()">Print this list</button>
         <a class="btn btn-outline-navy btn-sm no-print" href="{% url 'coordinator_home' %}">See the cohort</a>
       </div>
       <table class="table">
         <thead><tr><th class="ps-4">Username</th><th>Name</th><th>Role</th><th class="pe-4">First password</th></tr></thead>
-        <tbody>{% for c in result.created %}<tr><td class="ps-4 fw-semibold">{{ c.username }}</td><td>{{ c.name }}</td><td>{{ c.role }}</td><td class="pe-4"><code>{{ c.password }}</code></td></tr>{% endfor %}</tbody>
+        <tbody>{% for c in added.created %}<tr><td class="ps-4 fw-semibold">{{ c.username }}</td><td>{{ c.name }}</td><td>{{ c.role }}</td><td class="pe-4"><code>{{ c.password }}</code></td></tr>{% endfor %}</tbody>
       </table>
     </div>
     {% endif %}
@@ -44,7 +44,7 @@
       <h2 class="section-title">What the file looks like</h2>
       <p class="muted">The first line names the columns. Only <b>username</b> and <b>role</b> are required. The role is student or supervisor. A coordinator is added in Admin. The supervisor column holds the username of the student's supervisor, who can be in the same file.</p>
       <pre class="example">{{ example }}</pre>
-      <a class="btn btn-outline-navy btn-sm" href="{% url 'import_example' %}">Download this example</a>
+      <a class="btn btn-outline-navy btn-sm" href="{% url 'example_csv' %}">Download this example</a>
     </div></div>
   </div>
 </div>

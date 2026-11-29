@@ -63,7 +63,7 @@ class ProgressTests(TestCase):
         other = User.objects.create_user("other", role="student", password="x")
         meeting = Meeting.objects.create(student=other, held_on="2026-10-01", discussed="x")
         action = Action.objects.create(meeting=meeting, description="theirs")
-        response = self.client.post(reverse("action_done", args=[action.id]))
+        response = self.client.post(reverse("mark_done", args=[action.id]))
         self.assertEqual(response.status_code, 404)
         action.refresh_from_db()
         self.assertFalse(action.done)
@@ -166,7 +166,7 @@ class MeetingConfirmationTests(TestCase):
 
     def test_supervisor_confirms_a_meeting(self):
         self.client.login(username="sup", password="x")
-        response = self.client.post(reverse("meeting_review", args=[self.meeting.id]), {"decision": "confirmed"})
+        response = self.client.post(reverse("review_meeting", args=[self.meeting.id]), {"decision": "confirmed"})
         self.assertRedirects(response, reverse("student_detail", args=[self.student.id]))
         self.meeting.refresh_from_db()
         self.assertEqual(self.meeting.status, "confirmed")
@@ -175,10 +175,10 @@ class MeetingConfirmationTests(TestCase):
     def test_only_the_students_own_supervisor_can_review(self):
         User.objects.create_user("sup2", role="supervisor", password="x")
         self.client.login(username="sup2", password="x")
-        response = self.client.post(reverse("meeting_review", args=[self.meeting.id]), {"decision": "rejected"})
+        response = self.client.post(reverse("review_meeting", args=[self.meeting.id]), {"decision": "rejected"})
         self.assertEqual(response.status_code, 404)
         self.client.login(username="stu", password="x")   # a student cannot confirm their own meeting
-        response = self.client.post(reverse("meeting_review", args=[self.meeting.id]), {"decision": "confirmed"})
+        response = self.client.post(reverse("review_meeting", args=[self.meeting.id]), {"decision": "confirmed"})
         self.assertEqual(response.status_code, 403)
         self.meeting.refresh_from_db()
         self.assertEqual(self.meeting.status, "waiting")
@@ -191,21 +191,21 @@ class MeetingConfirmationTests(TestCase):
         Action.objects.create(meeting=self.meeting, description="Send the draft")
         self.assertEqual(scoring.actions_indicator(self.student), 1.0)
         self.client.login(username="sup", password="x")
-        self.client.post(reverse("meeting_review", args=[self.meeting.id]), {"decision": "rejected"})
+        self.client.post(reverse("review_meeting", args=[self.meeting.id]), {"decision": "rejected"})
         self.assertGreater(scoring.supervision_indicator(self.student, self.today), 0.0)  # back to no meeting at all
         self.assertEqual(scoring.actions_indicator(self.student), 0.0)                   # its actions are dropped too
         self.assertIn("supervision", scoring.compute(self.student, now)["breakdown"])
 
     def test_student_is_told_when_a_meeting_was_rejected(self):
         self.client.login(username="sup", password="x")
-        self.client.post(reverse("meeting_review", args=[self.meeting.id]), {"decision": "rejected"})
+        self.client.post(reverse("review_meeting", args=[self.meeting.id]), {"decision": "rejected"})
         self.client.login(username="stu", password="x")
         self.assertContains(self.client.get(reverse("meetings")), "marked this meeting as not held")
         self.assertContains(self.client.get(reverse("student_home")), "as not held, record the real one")
 
     def test_an_unknown_decision_is_refused(self):
         self.client.login(username="sup", password="x")
-        response = self.client.post(reverse("meeting_review", args=[self.meeting.id]), {"decision": "deleted"})
+        response = self.client.post(reverse("review_meeting", args=[self.meeting.id]), {"decision": "deleted"})
         self.assertEqual(response.status_code, 403)
 
 
@@ -295,7 +295,7 @@ class FeedbackAddressedTests(TestCase):
     def test_student_marks_their_own_comment_and_the_supervisor_sees_it(self):
         self.client.login(username="stu", password="x")
         self.assertContains(self.client.get(reverse("student_home")), "Mark as addressed")
-        response = self.client.post(reverse("feedback_addressed", args=[self.feedback.id]))
+        response = self.client.post(reverse("mark_addressed", args=[self.feedback.id]))
         self.assertRedirects(response, reverse("student_home"))
         self.feedback.refresh_from_db()
         self.assertIsNotNone(self.feedback.addressed_at)
@@ -308,12 +308,12 @@ class FeedbackAddressedTests(TestCase):
 
     def test_nobody_else_can_mark_it(self):
         self.client.login(username="stu2", password="x")
-        self.assertEqual(self.client.post(reverse("feedback_addressed", args=[self.feedback.id])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("mark_addressed", args=[self.feedback.id])).status_code, 404)
         self.client.login(username="sup", password="x")
-        self.assertEqual(self.client.post(reverse("feedback_addressed", args=[self.feedback.id])).status_code, 403)
+        self.assertEqual(self.client.post(reverse("mark_addressed", args=[self.feedback.id])).status_code, 403)
         self.feedback.refresh_from_db()
         self.assertIsNone(self.feedback.addressed_at)
 
     def test_a_link_cannot_mark_it(self):
         self.client.login(username="stu", password="x")
-        self.assertEqual(self.client.get(reverse("feedback_addressed", args=[self.feedback.id])).status_code, 405)
+        self.assertEqual(self.client.get(reverse("mark_addressed", args=[self.feedback.id])).status_code, 405)
