@@ -7,6 +7,7 @@ score_settings is the coordinator's page for the weights and cut off points, wit
 import hmac
 
 from django.conf import settings
+from django.utils import timezone
 from django.contrib import messages
 from django.core.mail import send_mail
 from django.core.management import call_command
@@ -98,10 +99,14 @@ def what_if(data):
     """
     new_weights = {name: data[name] for name in ScoreSettings.INDICATORS}
     cutoffs = (data["amber_from"], data["red_from"])
+    students = list(User.objects.filter(role=User.Role.STUDENT).order_by("last_name", "first_name"))
+    now = timezone.now()
+    saved = scoring.save_many(students, now)          # today's scores, worked out again and stored
+    values = scoring.values_for_many(students, now)   # the same records, scored with the typed values
     rows = []
-    for student in User.objects.filter(role=User.Role.STUDENT).order_by("last_name", "first_name"):
-        now_score = scoring.save_today(student)
-        new_score = scoring.compute(student, use_weights=new_weights, cutoffs=cutoffs)
+    for student in students:
+        now_score = saved[student.id]
+        new_score = scoring.result_from(values[student.id], new_weights, cutoffs)
         rows.append({"user": student, "now": now_score, "new": new_score,
                      "changed": now_score["status"] != new_score["status"]})
     return {

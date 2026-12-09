@@ -243,3 +243,39 @@ class LateAddedStudentTests(TestCase):
         self.assertEqual(due_so_far, {"added": "1", "orig": "2"})
         page = self.client.get(reverse("supervisor_home"))
         self.assertEqual(page.context["due_so_far"], 2)   # the most any student has due
+
+
+class ManyStudentsAtOnceTests(TestCase):
+    """The fast way of scoring everyone must give exactly the same numbers as scoring one student at a time."""
+
+    def setUp(self):
+        from django.core.management import call_command
+        call_command("seed_deliverables", stdout=open("/dev/null", "w"))
+        call_command("seed_cohort", password="test-only-pass", days=21, stdout=open("/dev/null", "w"))
+        self.now = timezone.now()
+        # two extra cases the seeded cohort does not have: a student added late, and a rejected meeting
+        supervisor = User.objects.get(username="supervisor1")
+        late = User.objects.create_user("late1", role="student", supervisor=supervisor,
+                                        tracked_from=timezone.localdate(self.now) - timedelta(days=20))
+        meeting = Meeting.objects.create(student=late, held_on=timezone.localdate(self.now) - timedelta(days=2),
+                                         discussed="x", status=Meeting.Status.REJECTED)
+        Action.objects.create(meeting=meeting, description="y")
+        self.students = list(User.objects.filter(role=User.Role.STUDENT))
+
+    def test_same_score_and_reasons_as_one_at_a_time(self):
+        many = scoring.values_for_many(self.students, self.now)
+        w, cutoffs = scoring.weights(), scoring.thresholds()
+        for student in self.students:
+            self.assertEqual(scoring.result_from(many[student.id], w, cutoffs),
+                             scoring.compute(student, self.now), student.username)
+
+    def test_query_count_does_not_grow_with_the_students(self):
+        with self.assertNumQueries(4):
+            scoring.values_for_many(self.students, self.now)
+
+    def test_save_many_stores_one_row_each_and_can_run_twice(self):
+        from risk.models import RiskScore
+        scoring.save_many(self.students, self.now)
+        scoring.save_many(self.students, self.now)
+        today = timezone.localdate(self.now)
+        self.assertEqual(RiskScore.objects.filter(scored_on=today).count(), len(self.students))

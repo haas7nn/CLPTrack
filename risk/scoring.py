@@ -133,6 +133,14 @@ def status_for(score, cutoffs=None):
     return "green"
 
 
+def result_from(values, use_weights, cutoffs=None):
+    """Turns the five values into points, a score and a colour."""
+    breakdown = {name: {"value": round(value, 2), "weight": use_weights[name], "points": round(value * use_weights[name], 1)}
+                 for name, value in values.items()}
+    score = round(sum(part["points"] for part in breakdown.values()))
+    return {"score": score, "status": status_for(score, cutoffs), "breakdown": breakdown}
+
+
 def compute(student, now=None, use_weights=None, cutoffs=None):
     """Works out the score for one student and says what each sign contributed.
 
@@ -147,11 +155,72 @@ def compute(student, now=None, use_weights=None, cutoffs=None):
         "proximity": proximity_indicator(student, now),
         "actions": actions_indicator(student),
     }
-    w = use_weights or weights()
-    breakdown = {name: {"value": round(value, 2), "weight": w[name], "points": round(value * w[name], 1)}
-                 for name, value in values.items()}
-    score = round(sum(part["points"] for part in breakdown.values()))
-    return {"score": score, "status": status_for(score, cutoffs), "breakdown": breakdown}
+    return result_from(values, use_weights or weights(), cutoffs)
+
+
+def values_for_many(students, now):
+    """The five values for many students at once, from four database queries in all.
+
+    The same rules as the five functions above, worked out in memory. Asking the database once per
+    student per sign took about 200 queries for ten students, which on the live database was slow
+    enough for the score settings page to fail.
+    """
+    from collections import defaultdict
+    from django.db.models import Max
+
+    today = timezone.localdate(now)
+    ids = [s.id for s in students]
+    deliverables = list(Deliverable.objects.all())
+    handed_in = defaultdict(set)    # student id: deliverable ids with a submission
+    delays = defaultdict(list)      # student id: days late of each submission
+    due_at = {d.id: d.due_at for d in deliverables}
+    for sid, did, submitted_at in Submission.objects.filter(student_id__in=ids).values_list(
+            "student_id", "deliverable_id", "submitted_at"):
+        handed_in[sid].add(did)
+        delays[sid].append(max(0, (submitted_at - due_at[did]).days))
+    last_meeting = dict(Meeting.counted().filter(student_id__in=ids).values("student_id")
+                        .annotate(last=Max("held_on")).values_list("student_id", "last"))
+    actions = defaultdict(lambda: [0, 0])   # student id: [all, still open]
+    for sid, done in (Action.objects.filter(meeting__student_id__in=ids)
+                      .exclude(meeting__status=Meeting.Status.REJECTED).values_list("meeting__student_id", "done")):
+        actions[sid][0] += 1
+        actions[sid][1] += 0 if done else 1
+
+    values = {}
+    for student in students:
+        due = [d for d in deliverables if d.due_at < now and student.counts(d)]
+        overdue = clamp((len(due) - sum(1 for d in due if d.id in handed_in[student.id])) / len(due)) if due else 0.0
+        mine = delays[student.id]
+        lateness = clamp(sum(mine) / len(mine) / LATENESS_CAP_DAYS) if mine else 0.0
+        start = max(semester_start(), student.tracked_from) if student.tracked_from else semester_start()
+        gap = (today - last_meeting.get(student.id, start)).days
+        supervision = clamp((gap - MEETING_RULE_DAYS) / SUPERVISION_CAP_DAYS)
+        upcoming = [d for d in deliverables if d.due_at >= now and d.id not in handed_in[student.id]]
+        proximity = 0.0
+        if upcoming:
+            days_left = (min(d.due_at for d in upcoming) - now).total_seconds() / 86400
+            if days_left < PROXIMITY_WINDOW_DAYS:
+                proximity = clamp((PROXIMITY_WINDOW_DAYS - days_left) / PROXIMITY_WINDOW_DAYS)
+        total, still_open = actions[student.id]
+        values[student.id] = {"overdue": overdue, "lateness": lateness, "supervision": supervision,
+                              "proximity": proximity, "actions": clamp(still_open / total) if total else 0.0}
+    return values
+
+
+def save_many(students, now=None):
+    """Works out and stores today's score for many students at once, replacing earlier rows from today."""
+    from django.db import transaction
+    from .models import RiskScore
+    now = now or timezone.now()
+    today = timezone.localdate(now)
+    w, cutoffs = weights(), thresholds()
+    results = {sid: result_from(v, w, cutoffs) for sid, v in values_for_many(students, now).items()}
+    with transaction.atomic():
+        RiskScore.objects.filter(student_id__in=results, scored_on=today).delete()
+        RiskScore.objects.bulk_create([
+            RiskScore(student_id=sid, scored_on=today, score=r["score"], status=r["status"], breakdown=r["breakdown"])
+            for sid, r in results.items()])
+    return results
 
 
 def save_today(student, now=None):

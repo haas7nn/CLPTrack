@@ -14,6 +14,8 @@ class Command(BaseCommand):
     help = "Calculate and save today's risk score for every student"
 
     def handle(self, *args, **options):
-        for student in User.objects.filter(role=User.Role.STUDENT):
-            result = scoring.save_today(student)
+        students = list(User.objects.filter(role=User.Role.STUDENT))
+        results = scoring.save_many(students)   # every student from a handful of queries, not a few per student
+        for student in students:
+            result = results[student.id]
             self.stdout.write(f"{student.get_full_name() or student.username}: {result['score']} {result['status']}")
