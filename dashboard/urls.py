@@ -1,3 +1,4 @@
+"""Addresses of the dashboard pages: the student, supervisor and coordinator home pages and the export."""
 from django.urls import path
 
 from . import views

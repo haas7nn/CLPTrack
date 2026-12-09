@@ -1,3 +1,4 @@
+"""Addresses for the daily job and the score settings page."""
 from django.urls import path
 
 from . import views

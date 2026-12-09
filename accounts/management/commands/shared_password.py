@@ -21,6 +21,7 @@ MIN_LENGTH = 8
 
 
 class Command(BaseCommand):
+    """Sets the shared password on the development accounts only."""
     help = "Set one shared password on the development accounts"
 
     def add_arguments(self, parser):

@@ -62,6 +62,7 @@ STORIES = {
 
 
 class Command(BaseCommand):
+    """Builds the development cohort day by day, scoring each day, so the history chart matches the records."""
     help = "Create a development cohort with three weeks of history"
 
     def add_arguments(self, parser):

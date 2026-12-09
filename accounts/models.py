@@ -52,12 +52,15 @@ class User(AbstractUser):
 
     @property
     def is_student(self):
+        """True for a student."""
         return self.role == self.Role.STUDENT
 
     @property
     def is_supervisor(self):
+        """True for a supervisor."""
         return self.role == self.Role.SUPERVISOR
 
     @property
     def is_coordinator(self):
+        """True for the coordinator."""
         return self.role == self.Role.COORDINATOR

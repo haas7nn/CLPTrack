@@ -10,6 +10,7 @@ from risk import scoring
 
 
 class Command(BaseCommand):
+    """python manage.py score_students: works out and saves today's score for every student."""
     help = "Calculate and save today's risk score for every student"
 
     def handle(self, *args, **options):

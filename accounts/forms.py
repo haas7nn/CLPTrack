@@ -3,6 +3,7 @@ from django import forms
 
 
 class PeopleFileForm(forms.Form):
+    """The form on the add people page: one csv file, at most 1 MB."""
     file = forms.FileField(label="CSV file")
 
     def clean_file(self):

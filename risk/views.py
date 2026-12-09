@@ -34,6 +34,7 @@ def token_is_right(request):
 @csrf_exempt
 @require_POST
 def run_daily(request):
+    """The address the GitHub workflow calls every morning at six. Wrong or missing secret token, it refuses; right token, it scores everyone and sends the emails."""
     if not token_is_right(request):
         return HttpResponseForbidden("no")
     call_command("run_daily")

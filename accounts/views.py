@@ -15,6 +15,7 @@ from .forms import PeopleFileForm
 
 
 class ChangePassword(auth_views.PasswordChangeView):
+    """The change password page, also the page a new user is sent to with their first password."""
     template_name = "registration/password_change_form.html"
     success_url = reverse_lazy("home")
 
@@ -36,6 +37,7 @@ class ChangePassword(auth_views.PasswordChangeView):
 
 
 class ResetConfirm(auth_views.PasswordResetConfirmView):
+    """The page reached from the forgotten password email. A password chosen here is the user's own, so the first password rule is switched off."""
     success_url = reverse_lazy("password_reset_complete")
 
     def form_valid(self, form):

@@ -189,6 +189,20 @@ class NextStepsTests(TestCase):
         self.assertEqual(steps[0], "Upload Reflection 1, it is 3 days overdue")
 
 
+    def test_work_due_late_yesterday_is_one_day_overdue_this_morning(self):
+        from datetime import datetime, timedelta
+        from django.utils import timezone
+        from progress.models import Deliverable
+        from dashboard.views import next_steps, timeline_for
+        sup = User.objects.create_user("sup", role="supervisor", password="x")
+        stu = User.objects.create_user("stu", role="student", password="x", supervisor=sup)
+        tz = timezone.get_current_timezone()
+        now = timezone.make_aware(datetime(2026, 12, 8, 9, 0), tz)
+        Deliverable.objects.create(title="Thesis", order=1, due_at=timezone.make_aware(datetime(2026, 12, 7, 23, 55), tz))
+        steps = [s["text"] for s in next_steps(stu, timeline_for(stu, now), now)]
+        self.assertIn("Upload Thesis, it is 1 day overdue", steps)
+
+
 class ProgressBarTests(TestCase):
     def test_the_milestone_bar_counts_what_is_handed_in(self):
         from datetime import timedelta

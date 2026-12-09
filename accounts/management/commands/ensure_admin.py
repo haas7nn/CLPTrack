@@ -11,6 +11,7 @@ from accounts.models import User
 
 
 class Command(BaseCommand):
+    """Runs on every deploy. Makes the coordinator account from the host settings if it does not exist yet. It never changes the password of an account that already exists."""
     help = "Create the coordinator superuser from environment variables, if it does not exist"
 
     def handle(self, *args, **options):

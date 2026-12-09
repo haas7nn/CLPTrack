@@ -16,6 +16,7 @@ API_URL = "https://api.brevo.com/v3/smtp/email"
 
 
 class BrevoEmailBackend(BaseEmailBackend):
+    """Sends email through Brevo over HTTPS, because the free host blocks the normal mail ports. Django uses it whenever the code sends an email."""
     def send_messages(self, email_messages):
         sent = 0
         for message in email_messages:

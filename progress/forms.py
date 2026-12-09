@@ -9,6 +9,7 @@ MAX_SIZE_MB = 20
 
 
 class SubmissionForm(forms.Form):
+    """The upload form: one file and an optional note for the supervisor."""
     file = forms.FileField()
     note = forms.CharField(max_length=300, required=False, label="Note for your supervisor (optional)")
 
@@ -25,6 +26,7 @@ class SubmissionForm(forms.Form):
 
 class MeetingForm(forms.ModelForm):
     # the student types one agreed action per line, we turn each line into an Action row
+    """The form a student fills in after a meeting: the date, what was discussed and the agreed actions."""
     actions = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}),
                               help_text="One agreed action per line")
 
@@ -41,10 +43,12 @@ class MeetingForm(forms.ModelForm):
         return held_on
 
     def action_lines(self):
+        """Turns the actions box into a list, one action per line, empty lines skipped."""
         return [line.strip() for line in self.cleaned_data.get("actions", "").splitlines() if line.strip()]
 
 
 class FeedbackForm(forms.ModelForm):
+    """The one box a supervisor uses to write feedback to a student."""
     class Meta:
         model = Feedback
         fields = ["text"]

@@ -37,6 +37,7 @@ EXAMPLE = (
 
 
 def new_password():
+    """A random 10 character first password, a different one for every new account."""
     return "".join(secrets.choice(PASSWORD_LETTERS) for _ in range(10))
 
 
@@ -72,6 +73,7 @@ def read_rows(uploaded):
 
 
 def build_user(row, role):
+    """Makes one account from one line of the csv file. It is not saved here, the whole file is saved together or not at all."""
     return User(username=row["username"], role=role, first_name=row.get("first_name", ""),
                 last_name=row.get("last_name", ""), email=row.get("email", ""),
                 student_id=row.get("student_id", ""), section=row.get("section", ""),

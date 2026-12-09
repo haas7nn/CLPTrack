@@ -54,4 +54,5 @@ class ScoreSettings(models.Model):
         return "Score settings"
 
     def weights(self):
+        """The five saved weights as a dictionary, the same shape as DEFAULT_WEIGHTS."""
         return {name: getattr(self, name) for name in self.INDICATORS}

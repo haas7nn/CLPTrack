@@ -26,6 +26,7 @@ SCHEDULE = [
 
 
 class Command(BaseCommand):
+    """Loads the ten CLP deadlines. Runs on every deploy and only adds what is missing, so nothing is duplicated."""
     help = "Load the CLP deliverable schedule"
 
     def handle(self, *args, **options):

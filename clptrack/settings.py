@@ -175,6 +175,8 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    # onrender.com subdomains are all Render's own HTTPS sites, so this is safe
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
 # Real email on the host. Preferred: BREVO_API_KEY, which sends over HTTPS (mail ports are blocked there).
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")

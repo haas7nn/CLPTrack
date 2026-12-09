@@ -46,6 +46,7 @@ def saved_settings():
 
 
 def weights():
+    """The five weights in use: the coordinator's saved ones, or the starting values above."""
     saved = saved_settings()
     if saved:
         return saved.weights()
@@ -53,6 +54,7 @@ def weights():
 
 
 def thresholds():
+    """The two cut off points in use, amber from and red from."""
     saved = saved_settings()
     if saved:
         return saved.amber_from, saved.red_from
@@ -60,6 +62,7 @@ def thresholds():
 
 
 def semester_start():
+    """The first day of the semester, where the meeting gap starts counting for a student with no meeting."""
     return getattr(settings, "SEMESTER_START", date(2026, 9, 13))
 
 
@@ -121,6 +124,7 @@ def actions_indicator(student):
 
 
 def status_for(score, cutoffs=None):
+    """Turns a score into a colour using the cut off points."""
     amber_from, red_from = cutoffs or thresholds()
     if score >= red_from:
         return "red"

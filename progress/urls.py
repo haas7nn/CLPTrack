@@ -1,3 +1,4 @@
+"""Addresses for uploads, downloads, meetings, actions, feedback and the printable report."""
 from django.urls import path
 
 from . import views

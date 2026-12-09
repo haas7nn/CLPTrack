@@ -5,6 +5,7 @@ from notifications import emails
 
 
 class Command(BaseCommand):
+    """python manage.py send_notifications: deadline reminders to students and colour change alerts to supervisors."""
     help = "Send deadline reminders to students and status alerts to supervisors"
 
     def handle(self, *args, **options):

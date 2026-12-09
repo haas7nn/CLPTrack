@@ -26,6 +26,7 @@ class Deliverable(models.Model):
         return self.title
 
     def is_overdue(self):
+        """True once the deadline has passed."""
         return timezone.now() > self.due_at
 
 

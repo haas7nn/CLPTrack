@@ -38,6 +38,7 @@ def role_required(role):
 
 @login_required
 def home(request):
+    """The address after sign in. Sends each person to their own page: student, supervisor or coordinator."""
     if request.user.is_student:
         return redirect("student_home")
     if request.user.is_supervisor:
@@ -121,6 +122,7 @@ def progress_for(rows):
 
 @role_required("student")
 def student_home(request):
+    """The student's main page: the timeline of every deadline, the next deadline, the colour with its reasons, what to do next, feedback and recent emails."""
     now = timezone.now()
     rows = timeline_for(request.user, now)
     latest = RiskScore.objects.filter(student=request.user).first()
@@ -170,6 +172,7 @@ def summary_for(student, now, records=None):
 
 @role_required("supervisor")
 def supervisor_home(request):
+    """The supervisor's dashboard: only their own students, the one who needs attention most at the top."""
     now = timezone.now()
     mine = list(request.user.students.order_by("last_name", "first_name"))
     records = CohortRecords(mine)
@@ -208,7 +211,8 @@ def next_steps(student, rows, now):
     steps = []
     for r in rows:
         if r["status"] == "missing":
-            days = (now - r["deliverable"].due_at).days
+            # calendar days in Bahrain, so work due at 23:55 yesterday is 1 day overdue this morning, not due today
+            days = (timezone.localdate(now) - timezone.localdate(r["deliverable"].due_at)).days
             overdue = "it was due today" if days == 0 else f"it is {days_text(days)} overdue"
             steps.append((0, f"Upload {r['deliverable'].title}, {overdue}", r["deliverable"]))
     for m in Meeting.objects.filter(student=student, status=Meeting.Status.REJECTED):
@@ -339,6 +343,7 @@ def coordinator_home(request):
     records = CohortRecords(all_students)
 
     def group_for(name, students):
+        """Builds one supervisor's line on the coordinator page: their students, how many are green, amber and red, and work missing."""
         counts = {"green": 0, "amber": 0, "red": 0, "none": 0}
         rows = [summary_for(student, now, records=records) for student in students]
         for row in rows:

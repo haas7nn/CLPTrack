@@ -21,6 +21,7 @@ ACCOUNTS = [
 
 
 class Command(BaseCommand):
+    """Creates the development accounts, skipping any that already exist."""
     help = "Create development accounts"
 
     def handle(self, *args, **options):
