@@ -5,6 +5,7 @@ free host has no scheduler. Without the right token nothing happens.
 score_settings is the coordinator's page for the weights and cut off points, with a preview.
 """
 import hmac
+import logging
 
 from django.conf import settings
 from django.utils import timezone
@@ -57,15 +58,9 @@ def test_email(request):
     try:
         sent = send_mail("CLPTrack test email", "If you can read this, the live site can send email.\n\nCLPTrack",
                          settings.DEFAULT_FROM_EMAIL, [to])
-    except Exception as e:  # say what went wrong instead of a bare 500, the host has no shell to look
-        detail = getattr(e, "reason", "") or ""
-        body = ""
-        if hasattr(e, "read"):
-            try:
-                body = e.read().decode()[:300]
-            except Exception:
-                body = ""
-        return HttpResponse(f"failed: {type(e).__name__}: {e} {detail} {body}"[:600], status=502)
+    except Exception as e:  # the full detail goes to the service log, the caller only learns the kind of error
+        logging.getLogger(__name__).exception("test email failed")
+        return HttpResponse(f"failed: {type(e).__name__}, see the service log", status=502)
     return HttpResponse(f"sent {sent}, backend {settings.MAILERS['default']['BACKEND'].rsplit('.', 1)[-1]}")
 
 

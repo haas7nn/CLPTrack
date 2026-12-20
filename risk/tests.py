@@ -181,6 +181,21 @@ class ProximityAndLabelTests(TestCase):
         labels = {row["deliverable"].title: row["label"] for row in timeline_for(self.student, now)}
         self.assertEqual(labels, {"A": "Due today", "B": "Due in 1 day", "C": "Submitted 1 day late"})
 
+    def test_minutes_late_count_as_one_day_late(self):
+        """The course caps work late by even one minute, so the system must not show it as on time."""
+        from datetime import timedelta
+        from django.utils import timezone
+        from dashboard.views import timeline_for
+        from progress.models import Deliverable, Submission, late_days
+        self.assertEqual([late_days(timedelta(minutes=m)) for m in (-5, 0, 1, 23 * 60)], [0, 0, 1, 1])
+        self.assertEqual(late_days(timedelta(days=2, hours=3)), 2)
+        now = timezone.now()
+        d = Deliverable.objects.create(title="D", order=4, due_at=now - timedelta(days=2))
+        Submission.objects.create(student=self.student, deliverable=d, filename="d.pdf",
+                                  submitted_at=d.due_at + timedelta(minutes=10))
+        labels = {row["deliverable"].title: row["label"] for row in timeline_for(self.student, now)}
+        self.assertEqual(labels["D"], "Submitted 1 day late")
+
     def test_a_token_with_unusual_characters_is_refused_not_an_error(self):
         from django.test import override_settings
         from django.urls import reverse
@@ -260,6 +275,10 @@ class ManyStudentsAtOnceTests(TestCase):
         meeting = Meeting.objects.create(student=late, held_on=timezone.localdate(self.now) - timedelta(days=2),
                                          discussed="x", status=Meeting.Status.REJECTED)
         Action.objects.create(meeting=meeting, description="y")
+        # and work handed in a few hours late, which must count as one day late on both paths
+        extra = Deliverable.objects.create(title="Extra", order=99, due_at=self.now - timedelta(days=5))
+        Submission.objects.create(student=late, deliverable=extra, filename="e.pdf",
+                                  submitted_at=extra.due_at + timedelta(hours=3))
         self.students = list(User.objects.filter(role=User.Role.STUDENT))
 
     def test_same_score_and_reasons_as_one_at_a_time(self):
@@ -268,6 +287,8 @@ class ManyStudentsAtOnceTests(TestCase):
         for student in self.students:
             self.assertEqual(scoring.result_from(many[student.id], w, cutoffs),
                              scoring.compute(student, self.now), student.username)
+        late = next(s for s in self.students if s.username == "late1")
+        self.assertGreater(many[late.id]["lateness"], 0)
 
     def test_query_count_does_not_grow_with_the_students(self):
         with self.assertNumQueries(4):

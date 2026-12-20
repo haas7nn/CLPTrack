@@ -16,7 +16,7 @@ from datetime import date
 from django.conf import settings
 from django.utils import timezone
 
-from progress.models import Action, Deliverable, Submission, Meeting
+from progress.models import Action, Deliverable, Submission, Meeting, late_days
 
 DEFAULT_WEIGHTS = {
     "overdue": 35,      # share of due deliverables with no submission
@@ -177,7 +177,7 @@ def values_for_many(students, now):
     for sid, did, submitted_at in Submission.objects.filter(student_id__in=ids).values_list(
             "student_id", "deliverable_id", "submitted_at"):
         handed_in[sid].add(did)
-        delays[sid].append(max(0, (submitted_at - due_at[did]).days))
+        delays[sid].append(late_days(submitted_at - due_at[did]))
     last_meeting = dict(Meeting.counted().filter(student_id__in=ids).values("student_id")
                         .annotate(last=Max("held_on")).values_list("student_id", "last"))
     actions = defaultdict(lambda: [0, 0])   # student id: [all, still open]

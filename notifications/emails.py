@@ -52,6 +52,8 @@ def send_deadline_reminders(now=None):
             left = (deliverable.due_at - now).days
             when = "today" if left == 0 else f"in {left} day{'s' if left != 1 else ''}"
             for student in User.objects.filter(role=User.Role.STUDENT):
+                if not student.counts(deliverable):   # a deadline from before this student was added
+                    continue
                 if Submission.objects.filter(student=student, deliverable=deliverable).exists():
                     continue
                 subject = f"CLPTrack reminder: {deliverable.title} is due {when}"

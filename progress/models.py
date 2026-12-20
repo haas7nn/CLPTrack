@@ -11,6 +11,13 @@ from django.db import models
 from django.utils import timezone
 
 
+def late_days(delay):
+    """Whole days late, where even one minute late counts as one day, as the course's late rule does."""
+    if delay.total_seconds() <= 0:
+        return 0
+    return max(1, delay.days)
+
+
 class Deliverable(models.Model):
     """One thing every student has to hand in, like Reflection 2, with its deadline."""
 
@@ -55,8 +62,7 @@ class Submission(models.Model):
 
     def days_late(self):
         """How many days late this was. 0 means on time."""
-        delay = self.submitted_at - self.deliverable.due_at
-        return max(0, delay.days)
+        return late_days(self.submitted_at - self.deliverable.due_at)
 
 
 class Meeting(models.Model):
