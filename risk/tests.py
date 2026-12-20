@@ -181,6 +181,13 @@ class ProximityAndLabelTests(TestCase):
         labels = {row["deliverable"].title: row["label"] for row in timeline_for(self.student, now)}
         self.assertEqual(labels, {"A": "Due today", "B": "Due in 1 day", "C": "Submitted 1 day late"})
 
+    def test_the_value_column_is_explained(self):
+        """Three of four usability participants could not tell what Value meant, so the table now says."""
+        from django.urls import reverse
+        scoring.save_today(self.student)
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(reverse("student_home")), "Value runs from 0, no concern, to 1, the most concern")
+
     def test_minutes_late_count_as_one_day_late(self):
         """The course caps work late by even one minute, so the system must not show it as on time."""
         from datetime import timedelta

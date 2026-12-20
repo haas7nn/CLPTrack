@@ -10,5 +10,5 @@
     {% endfor %}
     </tbody>
   </table>
-  <div class="small muted p-4 pt-3">The indicator adding the most points is listed first. Scored on {{ risk.scored_on|date:"j F" }}. Below {{ amber_from }} green, {{ amber_from }} to {{ amber_to }} amber, {{ red_from }} and above red.</div>
+  <div class="small muted p-4 pt-3">Value runs from 0, no concern, to 1, the most concern, and points are value times weight. The indicator adding the most points is listed first. Scored on {{ risk.scored_on|date:"j F" }}. Below {{ amber_from }} green, {{ amber_from }} to {{ amber_to }} amber, {{ red_from }} and above red.</div>
 </div>
