@@ -179,6 +179,9 @@ def review_meeting(request, meeting_id):
     scoring.save_today(meeting.student)   # a meeting marked as not held changes the score at once
     messages.success(request, "Meeting confirmed." if decision == Meeting.Status.CONFIRMED
                      else "Meeting marked as not held. It no longer counts towards the score.")
+    # confirmed from the dashboard list, the supervisor stays on the dashboard
+    if request.POST.get("back") == "dashboard":
+        return redirect("supervisor_home")
     return redirect("student_detail", student_id=meeting.student_id)
 
 

@@ -24,6 +24,12 @@
       <div class="tile tile-red"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/></svg></div>
       <div><div class="num">{{ counts.red }}</div><div class="label">At risk</div></div>
     </div>
+    {% if counts.none %}
+    <div class="stat">
+      <div class="tile tile-grey"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div><div class="num">{{ counts.none }}</div><div class="label" title="Added since the last daily run. They get a score at 06:00.">Not scored yet</div></div>
+    </div>
+    {% endif %}
     <div class="stat">
       <div class="tile tile-orange"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
       <div><div class="num">{{ due_so_far }}</div><div class="label">Deliverables due so far</div></div>
@@ -64,8 +70,12 @@
   <h2 class="section-title">Meetings waiting for your confirmation</h2>
   {% for m in to_confirm %}
   <div class="d-flex justify-content-between gap-3 py-2 border-bottom-light">
-    <div><a class="fw-semibold" href="{% url 'student_detail' m.student.id %}#meetings">{{ m.student.get_full_name|default:m.student.username }}</a> <span class="muted">meeting held on {{ m.held_on|date:"l j F" }}</span></div>
-    <a class="small text-nowrap" href="{% url 'student_detail' m.student.id %}#meetings">Open to confirm</a>
+    <div><a class="fw-semibold" href="{% url 'student_detail' m.student.id %}#meetings">{{ m.student.get_full_name|default:m.student.username }}</a> <span class="muted">meeting held on {{ m.held_on|date:"l j F" }}</span>{% if m.discussed %}<div class="muted small">{{ m.discussed|truncatechars:90 }}</div>{% endif %}</div>
+    <form method="post" action="{% url 'review_meeting' m.id %}" class="d-flex gap-2 flex-shrink-0">{% csrf_token %}
+      <input type="hidden" name="back" value="dashboard">
+      <button class="btn btn-navy btn-sm" name="decision" value="confirmed">Confirm it happened</button>
+      <button class="btn btn-outline-navy btn-sm" name="decision" value="rejected">This did not happen</button>
+    </form>
   </div>
   {% endfor %}
 </div></div>

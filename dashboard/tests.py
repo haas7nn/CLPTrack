@@ -428,3 +428,53 @@ class SecondDryRunFixesTests(TestCase):
         rows = what_if(data)["rows"]
         for row in rows:
             self.assertEqual(row["now"]["score"], RiskScore.objects.filter(student=row["user"]).first().score)
+
+
+class SupervisorCoordinatorRetestFixesTests(TestCase):
+    """The changes made after the walk through the supervisor and coordinator tasks on 21 December."""
+
+    def setUp(self):
+        from django.utils import timezone
+        from progress.models import Meeting
+        from risk.models import RiskScore
+        self.sup = User.objects.create_user("supr", role="supervisor", password="x")
+        User.objects.create_user("coordr", role="coordinator", password="x")
+        scored = User.objects.create_user("scored", role="student", password="x", supervisor=self.sup)
+        self.new = User.objects.create_user("newone", role="student", password="x", supervisor=self.sup)
+        RiskScore.objects.create(student=scored, scored_on=timezone.localdate(), score=10, status="green", breakdown={})
+        self.meeting = Meeting.objects.create(student=scored, held_on=timezone.localdate(), discussed="Plan for chapter 3")
+
+    def test_cohort_counts_students_not_scored_yet(self):
+        # two students, one green and one added since the daily run: the tiles must add up to the total
+        self.client.login(username="coordr", password="x")
+        page = self.client.get(reverse("coordinator_home"))
+        self.assertContains(page, "Not scored yet")
+        self.assertEqual(page.context["totals"]["none"], 1)
+        totals = page.context["totals"]
+        self.assertEqual(totals["green"] + totals["amber"] + totals["red"] + totals["none"], totals["students"])
+
+    def test_supervisor_page_counts_students_not_scored_yet(self):
+        self.client.login(username="supr", password="x")
+        self.assertContains(self.client.get(reverse("supervisor_home")), "Not scored yet")
+
+    def test_no_not_scored_tile_when_everyone_is_scored(self):
+        self.new.delete()
+        self.client.login(username="coordr", password="x")
+        self.assertNotContains(self.client.get(reverse("coordinator_home")), "Not scored yet")
+
+    def test_supervisor_confirms_a_meeting_from_the_dashboard_and_stays_there(self):
+        self.client.login(username="supr", password="x")
+        page = self.client.get(reverse("supervisor_home"))
+        self.assertContains(page, f'action="{reverse("review_meeting", args=[self.meeting.id])}"')
+        self.assertContains(page, "Plan for chapter 3")
+        response = self.client.post(reverse("review_meeting", args=[self.meeting.id]),
+                                    {"decision": "confirmed", "back": "dashboard"})
+        self.assertRedirects(response, reverse("supervisor_home"))
+        self.meeting.refresh_from_db()
+        self.assertEqual(self.meeting.status, "confirmed")
+        self.assertNotContains(self.client.get(reverse("supervisor_home")), "Meetings waiting for your confirmation")
+
+    def test_confirming_from_the_student_page_still_returns_there(self):
+        self.client.login(username="supr", password="x")
+        response = self.client.post(reverse("review_meeting", args=[self.meeting.id]), {"decision": "confirmed"})
+        self.assertRedirects(response, reverse("student_detail", args=[self.meeting.student_id]))
