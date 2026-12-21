@@ -412,8 +412,15 @@ class SecondDryRunFixesTests(TestCase):
         self.assertLess(table.index("Zara"), table.index("Adam"))
 
     def test_deadline_on_the_same_day_says_today(self):
+        # pinned to midday with the deadline at eight in the evening, so the test passes at any hour
+        from unittest import mock
+        from django.utils import timezone
+        noon = timezone.localtime().replace(hour=12, minute=0, second=0, microsecond=0)
+        self.deliverable.due_at = noon.replace(hour=20)
+        self.deliverable.save()
         self.client.login(username="aaa", password="x")
-        page = self.client.get(reverse("student_home")).content.decode()
+        with mock.patch("django.utils.timezone.now", return_value=noon):
+            page = self.client.get(reverse("student_home")).content.decode()
         self.assertIn(">Today</div><div class=\"label\">Days to next deadline", page)
 
     def test_mark_done_says_so(self):
