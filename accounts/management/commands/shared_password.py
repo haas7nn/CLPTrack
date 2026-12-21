@@ -1,8 +1,9 @@
 """Gives the development accounts one shared password, the same on the laptop and on the host.
 
 Run with:  python manage.py shared_password
-On the laptop it asks for the password and hides what you type. On the host it reads the
-ACCOUNTS_PASSWORD setting, so the password is never written in the code.
+It asks for the password and hides what you type, or reads the ACCOUNTS_PASSWORD setting, so the
+password is never written in the code. It is for the laptop only: deploys no longer run it, so the
+live site never gets a shared password.
 
 It only touches the accounts named in DEV_USERNAMES. Any other account, such as a real tester,
 keeps its own password. If there is no account called coordinator yet, it makes one, so the same

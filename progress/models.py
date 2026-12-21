@@ -11,6 +11,11 @@ from django.db import models
 from django.utils import timezone
 
 
+def days_until(due_at, now):
+    """Calendar days in Bahrain from now to a deadline, so tomorrow morning is 1 even if it is under 24 hours away."""
+    return (timezone.localdate(due_at) - timezone.localdate(now)).days
+
+
 def late_days(delay):
     """Whole days late, where even one minute late counts as one day, as the course's late rule does."""
     if delay.total_seconds() <= 0:

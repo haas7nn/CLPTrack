@@ -13,7 +13,7 @@ from django.core.mail import send_mail
 from django.utils import timezone
 
 from accounts.models import User
-from progress.models import Deliverable, Submission
+from progress.models import Deliverable, Submission, days_until
 from risk.models import RiskScore
 from risk.scoring import INDICATOR_LABELS
 from .models import NotificationLog
@@ -49,7 +49,7 @@ def send_deadline_reminders(now=None):
     for days in REMIND_DAYS_BEFORE:
         window_start, window_end = now + windows[days][0], now + windows[days][1]
         for deliverable in Deliverable.objects.filter(due_at__gt=window_start, due_at__lte=window_end):
-            left = (deliverable.due_at - now).days
+            left = days_until(deliverable.due_at, now)
             when = "today" if left == 0 else f"in {left} day{'s' if left != 1 else ''}"
             for student in User.objects.filter(role=User.Role.STUDENT):
                 if not student.counts(deliverable):   # a deadline from before this student was added

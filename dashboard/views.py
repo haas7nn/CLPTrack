@@ -20,7 +20,7 @@ from django.utils import timezone
 from datetime import timedelta
 
 from notifications.models import NotificationLog
-from progress.models import Action, Deliverable, Meeting, Submission
+from progress.models import Action, Deliverable, Meeting, Submission, days_until
 from risk.models import RiskScore
 
 
@@ -96,7 +96,7 @@ def timeline_for(student, now=None, records=None):
     rows = []
     for d in deliverables:
         sub = submissions.get(d.id)
-        days_left = (d.due_at - now).days
+        days_left = days_until(d.due_at, now)
         if sub:
             late = sub.days_late()
             status, label = ("late", f"Submitted {days_text(late)} late") if late else ("done", "Submitted")
@@ -129,7 +129,7 @@ def student_home(request):
     upcoming = [r for r in rows if r["status"] in ("soon", "upcoming")]
     next_row = None
     if upcoming:
-        next_row = dict(upcoming[0], days_left=(upcoming[0]["deliverable"].due_at - now).days)
+        next_row = dict(upcoming[0], days_left=days_until(upcoming[0]["deliverable"].due_at, now))
     return render(request, "dashboard/student_home.html", {
         "rows": rows, "risk": latest, "next_row": next_row, "steps": next_steps(request.user, rows, now),
         "progress": progress_for(rows),
@@ -229,7 +229,7 @@ def next_steps(student, rows, now):
         steps.append((2, f"{open_actions} agreed action{'s are' if many else ' is'} still open, tick {'them' if many else 'it'} off when done", None))
     for r in rows:
         if r["status"] == "soon":
-            left = (r["deliverable"].due_at - now).days
+            left = days_until(r["deliverable"].due_at, now)
             when = "today" if left == 0 else f"in {days_text(left)}"
             steps.append((3, f"{r['deliverable'].title} is due {when} and nothing is uploaded yet", r["deliverable"]))
             break
@@ -293,7 +293,7 @@ def deliverable_stats(students, now, records=None):
             "late": sum(1 for sub in first.values() if sub.days_late() > 0),
             "missing": total - submitted if due else 0,
             "percent": round(100 * submitted / total) if total else 0,
-            "days_left": (d.due_at - now).days,
+            "days_left": days_until(d.due_at, now),
         })
     return rows
 

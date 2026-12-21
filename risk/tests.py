@@ -172,14 +172,17 @@ class ProximityAndLabelTests(TestCase):
         from django.utils import timezone
         from dashboard.views import timeline_for
         from progress.models import Deliverable, Submission
-        now = timezone.now()
-        Deliverable.objects.create(title="A", order=1, due_at=now + timedelta(hours=5))
-        Deliverable.objects.create(title="B", order=2, due_at=now + timedelta(days=1, hours=5))
+        import datetime
+        bahrain = timezone.get_current_timezone()
+        now = datetime.datetime(2026, 11, 10, 15, 0, tzinfo=bahrain)   # 15:00 in Bahrain
+        Deliverable.objects.create(title="A", order=1, due_at=now + timedelta(hours=5))        # 20:00 today
+        Deliverable.objects.create(title="B", order=2, due_at=now + timedelta(hours=19))       # 10:00 tomorrow, under 24 hours
+        Deliverable.objects.create(title="E", order=5, due_at=now + timedelta(days=1, hours=8))   # 23:00 tomorrow
         late = Deliverable.objects.create(title="C", order=3, due_at=now - timedelta(days=3))
         Submission.objects.create(student=self.student, deliverable=late, filename="c.pdf",
                                   submitted_at=late.due_at + timedelta(days=1, hours=2))
         labels = {row["deliverable"].title: row["label"] for row in timeline_for(self.student, now)}
-        self.assertEqual(labels, {"A": "Due today", "B": "Due in 1 day", "C": "Submitted 1 day late"})
+        self.assertEqual(labels, {"A": "Due today", "B": "Due in 1 day", "C": "Submitted 1 day late", "E": "Due in 1 day"})
 
     def test_the_value_column_is_explained(self):
         """Three of four usability participants could not tell what Value meant, so the table now says."""

@@ -116,11 +116,12 @@ class ReminderWindowTests(TestCase):
         from accounts.models import User
         from notifications import emails
         from progress.models import Deliverable
-        now = timezone.now()
-        Deliverable.objects.create(title="Reflection 3", order=1, due_at=now + timedelta(days=2, hours=5))
+        import datetime
+        now = datetime.datetime(2026, 11, 10, 6, 0, tzinfo=timezone.get_current_timezone())   # the 06:00 run
+        Deliverable.objects.create(title="Reflection 3", order=1, due_at=now + timedelta(days=2, hours=5))   # 12 Nov 11:00
         User.objects.create_user("stu", role="student", password="x", email="stu@example.com")
         self.assertEqual(emails.send_deadline_reminders(now), 1)      # the three day reminder, a day late
         self.assertIn("is due in 2 days", mail.outbox[0].subject)
         self.assertEqual(emails.send_deadline_reminders(now), 0)      # and never twice
         self.assertEqual(emails.send_deadline_reminders(now + timedelta(days=1, hours=6)), 1)   # then the one day reminder
-        self.assertIn("is due today", mail.outbox[1].subject)
+        self.assertIn("is due in 1 day", mail.outbox[1].subject)   # 11 Nov 12:00, due tomorrow morning
