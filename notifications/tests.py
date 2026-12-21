@@ -125,3 +125,74 @@ class ReminderWindowTests(TestCase):
         self.assertEqual(emails.send_deadline_reminders(now), 0)      # and never twice
         self.assertEqual(emails.send_deadline_reminders(now + timedelta(days=1, hours=6)), 1)   # then the one day reminder
         self.assertIn("is due in 1 day", mail.outbox[1].subject)   # 11 Nov 12:00, due tomorrow morning
+
+
+class TwoRunsAtOnceTests(TestCase):
+    """The same email must not go out twice, even if two daily runs overlap."""
+
+    def setUp(self):
+        self.student = User.objects.create_user("stu", role="student", password="x", email="stu@example.com")
+
+    def test_the_database_refuses_a_second_row_for_the_same_email(self):
+        from django.db import IntegrityError, transaction
+        NotificationLog.objects.create(kind="reminder", recipient=self.student, subject="a", reference="r1")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            NotificationLog.objects.create(kind="reminder", recipient=self.student, subject="a", reference="r1")
+
+    def test_a_second_run_during_sending_sends_nothing(self):
+        from unittest import mock
+        real_send = emails.send_mail
+        inner = []
+
+        def second_run_starts_meanwhile(subject, body, sender, to):
+            # while the first run is sending, a second run tries the same email
+            inner.append(emails._send("reminder", self.student, subject, body, "same-ref"))
+            return real_send(subject, body, sender, to)
+
+        with mock.patch.object(emails, "send_mail", side_effect=second_run_starts_meanwhile):
+            first = emails._send("reminder", self.student, "Due soon", "text", "same-ref")
+        self.assertTrue(first)
+        self.assertEqual(inner, [False])
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(NotificationLog.objects.filter(reference="same-ref").count(), 1)
+
+    def test_a_refused_email_is_tried_again_next_time(self):
+        from unittest import mock
+        with mock.patch.object(emails, "send_mail", side_effect=OSError("refused")):
+            self.assertFalse(emails._send("reminder", self.student, "Due soon", "text", "ref-2"))
+        self.assertFalse(NotificationLog.objects.filter(reference="ref-2").exists())
+        self.assertTrue(emails._send("reminder", self.student, "Due soon", "text", "ref-2"))
+        self.assertEqual(len(mail.outbox), 1)
+
+
+from django.db import connection
+from django.test import TransactionTestCase
+import unittest
+
+
+@unittest.skipUnless(connection.vendor == "postgresql", "needs a database that two connections can share")
+class TwoThreadsAtOnceTests(TransactionTestCase):
+    """Two real database connections send the same email at the same instant: only one gets through."""
+
+    def test_only_one_of_two_simultaneous_sends_goes_out(self):
+        import threading
+        from django.db import connections
+        student = User.objects.create_user("stu", role="student", password="x", email="stu@example.com")
+        start = threading.Barrier(2)
+        results = []
+
+        def run():
+            try:
+                start.wait()
+                results.append(emails._send("reminder", student, "Due soon", "text", "race-ref"))
+            finally:
+                connections.close_all()
+
+        threads = [threading.Thread(target=run) for _ in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(sorted(results), [False, True])
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(NotificationLog.objects.filter(reference="race-ref").count(), 1)

@@ -46,6 +46,22 @@ class ProgressTests(TestCase):
         self.assertContains(response, "Please upload a PDF")
         self.assertEqual(Submission.objects.count(), 0)
 
+    def test_a_program_renamed_as_a_pdf_is_refused(self):
+        fake = SimpleUploadedFile("report.pdf", b"MZ\x90\x00\x03\x00\x00\x00 a program", content_type="application/pdf")
+        response = self.client.post(reverse("submit", args=[self.deliverable.id]), {"file": fake})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "not really a PDF file")
+        self.assertEqual(Submission.objects.count(), 0)
+
+    def test_real_word_image_and_old_office_files_are_accepted(self):
+        files = [("report.docx", b"PK\x03\x04 word"), ("photo.png", b"\x89PNG\r\n\x1a\n image"),
+                 ("photo.jpg", b"\xff\xd8\xff\xe0 image"), ("old.doc", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1 doc")]
+        for name, data in files:
+            response = self.client.post(reverse("submit", args=[self.deliverable.id]),
+                                        {"file": SimpleUploadedFile(name, data)})
+            self.assertRedirects(response, reverse("student_home"), msg_prefix=name)
+            self.assertEqual(bytes(Submission.objects.get(student=self.student).data), data)
+
     def test_recording_a_meeting_creates_its_actions(self):
         response = self.client.post(reverse("meetings"), {
             "held_on": "2026-10-08", "discussed": "Proposal approved", "actions": "Send final proposal\nStart the design\n"})

@@ -7,6 +7,25 @@ from .models import Feedback, Meeting
 ALLOWED_TYPES = (".pdf", ".doc", ".docx", ".ppt", ".pptx", ".zip", ".png", ".jpg", ".jpeg")
 MAX_SIZE_MB = 20
 
+# every allowed kind of file starts with fixed bytes, so a renamed program cannot pass as a document
+OLD_OFFICE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+ZIP = (b"PK\x03\x04", b"PK\x05\x06")
+FIRST_BYTES = {
+    ".pdf": (b"%PDF",),
+    ".doc": (OLD_OFFICE,), ".ppt": (OLD_OFFICE,),
+    ".docx": ZIP, ".pptx": ZIP, ".zip": ZIP,
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",),
+}
+
+
+def starts_right(f, extension):
+    """True if the file's first bytes match its extension, read without losing the rest of the file."""
+    f.seek(0)
+    head = f.read(8)
+    f.seek(0)
+    return head.startswith(FIRST_BYTES[extension])
+
 
 class SubmissionForm(forms.Form):
     """The upload form: one file and an optional note for the supervisor."""
@@ -14,13 +33,17 @@ class SubmissionForm(forms.Form):
     note = forms.CharField(max_length=300, required=False, label="Note for your supervisor (optional)")
 
     def clean_file(self):
-        """Only accept normal document types, and nothing huge."""
+        """Only accept normal document types whose content matches their name, and nothing huge."""
         f = self.cleaned_data["file"]
         name = f.name.lower()
         if not name.endswith(ALLOWED_TYPES):
             raise forms.ValidationError("Please upload a PDF, Word, PowerPoint, zip or image file.")
         if f.size > MAX_SIZE_MB * 1024 * 1024:
             raise forms.ValidationError(f"The file is too big. The limit is {MAX_SIZE_MB} MB.")
+        extension = "." + name.rsplit(".", 1)[-1]
+        if not starts_right(f, extension):
+            raise forms.ValidationError("This file is not really a " + extension[1:].upper()
+                                        + " file. Please save it again and upload that copy.")
         return f
 
 

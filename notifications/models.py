@@ -18,6 +18,11 @@ class NotificationLog(models.Model):
 
     class Meta:
         ordering = ["-sent_at"]
+        constraints = [
+            # the database itself refuses the same email twice, even from two runs at once
+            models.UniqueConstraint(fields=["recipient", "reference"], condition=~models.Q(reference=""),
+                                    name="one_email_per_reference"),
+        ]
 
     def __str__(self):
         return f"{self.get_kind_display()} to {self.recipient} at {self.sent_at:%d %b %H:%M}"
